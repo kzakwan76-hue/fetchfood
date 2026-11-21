@@ -751,3 +751,26 @@ Known limitations:
 - Google can still be overloaded for long stretches. Moka then shows the "lagged" line plus the simple matching cards.
 - A backup model (automatic switch when the main one is busy) is not built yet.
 - One `guard_rejected` answer was seen once during testing and never reproduced, so its cause is unknown. If it returns, the `[moka-debug]` line shows what Moka said.
+
+## M24: Deployment (Netlify free + Supabase free)
+
+- Hosting: Netlify Free, at https://fetchfood-q4fl.netlify.app. The free plan allows commercial use and gives 300 credits a month (hard limit; a production deploy costs 15). Vercel Hobby was rejected because it is non-commercial only.
+- Database: new production Supabase project `fetchfood-prod` in US East (North Virginia). Migrations 0001 to 0022 were run one file at a time. Row security is on for every table, and place_order, my_delivered_order_count and sweep_stuck_orders exist. pg_cron is enabled.
+- Why US East: Netlify's free plan runs functions in US East (Ohio) and the region cannot be changed. The first database, in Ireland, was deleted and recreated next to the server.
+- Netlify environment variables: NEXT_PUBLIC_SUPABASE_URL (root URL only, no /rest/v1/), NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SITE_URL, GEMINI_API_KEY (secret), GEMINI_MODEL, ASSISTANT_UNLOCK_ORDERS=0.
+- Supabase Auth: minimum password 8, Confirm email OFF for the pilot, Site URL and redirect URLs set to the Netlify address. Email templates skipped, because editing them needs a custom SMTP sender.
+- Admin account made with an SQL update on public.profiles, then checked with a select.
+- New Netlify projects are private by default. Set Project configuration > General > Visitor access > Project visibility to Public.
+- The first build failed because NEXT_PUBLIC_SUPABASE_URL ended in /rest/v1/. Fixed by correcting the value, with no code change. The Netlify agent's pull request was not merged.
+- Phone smoke test: passed.
+
+Lessons:
+- The Netlify "Investigate and fix" agent cost 99 credits. Read the deploy log instead.
+- NEXT_PUBLIC_ values are built into the site. Changing one needs a new deploy.
+- A push to main is a deploy (15 credits). Push for releases, not for every small change.
+
+Known limitations:
+- The sample restaurants and the test orders are still in the production database. A cleanup script is needed before launch.
+- Supabase Free has no backups, and pauses projects after a week of inactivity. A weekly export and a keep-awake ping are needed.
+- Password reset by the default email link: result not recorded yet. (Edit this line after testing.)
+- Pages are served from Ohio, so customers in Pakistan have a long round trip. A paid plan or another host would be needed to change that.

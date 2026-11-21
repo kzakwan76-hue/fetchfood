@@ -9,21 +9,27 @@
 4. Migration 0008 creates the zones Gulberg, DHA, Johar Town. Edit or add zones in /admin.
 5. Sign up your own account on the live site, then make it admin once in the SQL Editor:
    update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'YOUR_EMAIL');
-6. Authentication > Settings: set the minimum password length to 8 or more, and turn "Confirm email" ON.
+6. Authentication > Sign In / Providers > Email: set the minimum password length to 8 or more. For the pilot, "Confirm email" is OFF (the built-in sender allows only a few emails an hour). Turn it ON once you have your own email sender and domain.
 7. Authentication > URL Configuration: Site URL = your live address; add it (and http://localhost:3000 for dev) to Redirect URLs.
-8. Authentication > Email Templates > "Confirm signup": make the link
-   {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
+8. Email templates: editing them needs a custom SMTP sender, so skip this for the pilot. Test "Forgot password" on the live site. If the reset link does not work, reset passwords by hand in Authentication > Users, or connect a custom SMTP sender and set the templates then:
+   Reset password link: {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery
+   Confirm signup link: {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
 9. Authentication > SMTP: add a real email provider. Supabase's built-in sender allows only a few emails per hour, which is not enough for launch.
 
-## 2. Vercel
-1. Import the GitHub repo. Framework: Next.js (automatic).
-2. Environment variables (Project > Settings > Environment Variables), for Production:
-   NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY from the PRODUCTION Supabase project.
+## 2. Netlify (free plan)
+1. Sign up with GitHub. Add new project > Import an existing project > fetchfood. Leave the build settings on their defaults; the branch is main.
+2. Environment variables (Manage > Keys and secrets):
+   NEXT_PUBLIC_SUPABASE_URL = the root project URL, ending at .supabase.co (NO /rest/v1/ on the end)
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = the sb_publishable_ key
+   NEXT_PUBLIC_SITE_URL = https://NAME.netlify.app (no slash at the end)
+   GEMINI_API_KEY (secret) and GEMINI_MODEL=gemini-3.1-flash-lite
    ASSISTANT_UNLOCK_ORDERS=0
-   GEMINI_API_KEY (from Google AI Studio; if Vercel offers a "Sensitive" toggle, switch it on) and GEMINI_MODEL=gemini-3.1-flash-lite
-   Do NOT add TEST_EMAIL or TEST_PASSWORD, and do not set OLLAMA_MODEL (Ollama cannot run on Vercel).
-3. Pick the Vercel region closest to your Supabase region.
-4. Deploy. Then add your custom domain and update the Supabase Site URL to it.
+   Do NOT add TEST_*, RIDER_*, ADMIN_* or OLLAMA_MODEL.
+3. Functions run in US East (Ohio) and the free plan cannot change that. Keep the Supabase project in US East (North Virginia or Ohio) so they sit close together.
+4. NEXT_PUBLIC_ values are built into the site. After changing one, deploy again.
+5. The free plan has 300 credits a month with a hard limit. A production deploy costs 15 credits, so push to main only for releases. Never use the Netlify agent ("Investigate and fix"): one run cost 99 credits. If a build fails, read the deploy log instead.
+6. Add a custom domain later, and update the Supabase Site URL to it.
+7. New Netlify projects start private. After the first successful deploy, set Project configuration > General > Visitor access > Project visibility to Public, or nobody can open the site.
 
 ## 3. The assistant in production
 - Moka runs on Gemini (gemini-3.1-flash-lite). The AI answers first and chooses the dishes; code checks every pick. The plain rules mode is only the fallback when the AI is missing, fails or hits its limit.
@@ -69,6 +75,6 @@ Check that /admin shows "not found" for a normal customer.
 ## 9. Wrap-up (migration 0022)
 1. Run migrations 0001 to 0022.
 2. Password reset: in Supabase, Authentication > Email Templates > "Reset password", set the link to {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery
-3. Set NEXT_PUBLIC_SITE_URL in Vercel to your live address (used for link previews, robots and the sitemap).
+3. Set NEXT_PUBLIC_SITE_URL in Netlify to your live address (used for link previews, robots and the sitemap).
 4. Have a qualified person read /terms, /privacy, /rider-agreement and /restaurant-agreement before real orders. Contact details live in lib/site.ts.
 5. The three founders should also write a short agreement between themselves (who owns what, how profit is split, who is responsible if money goes missing).
