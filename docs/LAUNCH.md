@@ -1,5 +1,9 @@
 # FetchFood launch checklist
 
+## BLOCKER: delete the sample data before real customers see the site
+The production database still has 4 fake restaurants (slugs: karahi-house, burger-lab, biryani-junction, desi-dhaba), their 14 dishes (all from migration 0002) and test orders. Do this BEFORE sharing the site link with anyone outside the team, and before adding the two real restaurants.
+Order matters: delete test orders first, then dishes, then restaurants (orders point at restaurants). Ask Claude for the cleanup script; it lists what it will delete and waits for "yes".
+
 ## 1. Production Supabase project (separate from your dev project)
 1. Create a new Supabase project. Never reuse the dev one for real customers.
 2. In the SQL Editor run every file in supabase\migrations in order, 0001 to 0017, once each.
