@@ -774,3 +774,19 @@ Known limitations:
 - Supabase Free has no backups, and pauses projects after a week of inactivity. A weekly export and a keep-awake ping are needed.
 - Password reset by the default email link: result not recorded yet. (Edit this line after testing.)
 - Pages are served from Ohio, so customers in Pakistan have a long round trip. A paid plan or another host would be needed to change that.
+
+## M25: Backups (part 1 of 2)
+
+- Added `scripts\backup.mjs`. It reads every public table from the PRODUCTION database and saves each one as JSON in `backups\<date-time>\`, with `_summary.json` (row counts) and `_auth-users.json` (ids, emails, phones, dates; no passwords).
+- Run: `node --no-warnings --env-file=.env.backup scripts\backup.mjs`
+- `.env.backup` holds BACKUP_SUPABASE_URL and BACKUP_SUPABASE_SECRET_KEY (the prod secret key). It is never committed and never goes in Netlify. `backups/` is in .gitignore because it holds customer data.
+- The first run failed with 403 42501: service_role had no table permissions on the production database (most likely from the 0015 hardening migration; not re-checked). Fixed in the prod SQL editor with `grant usage on schema public`, `grant select on all tables in schema public` and `alter default privileges ... grant select on tables to service_role`. Read-only; the website never uses this key. Dev was not changed.
+- First good backup: 19 tables, 1 auth user.
+
+Not covered:
+- Passwords (Supabase does not export them), so after a total loss customers must register again.
+- Storage photos.
+- Table structure: rebuilt from the 22 migrations.
+- Restore is untested. Do a restore test on a throwaway project before launch.
+
+Routine: run the backup once a week, and before any risky change. Keep the folder on this PC only (it holds phone numbers and addresses).
