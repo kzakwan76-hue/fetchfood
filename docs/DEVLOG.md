@@ -790,3 +790,18 @@ Not covered:
 - Restore is untested. Do a restore test on a throwaway project before launch.
 
 Routine: run the backup once a week, and before any risky change. Keep the folder on this PC only (it holds phone numbers and addresses).
+
+## M25 (part 2): Keep-awake ping
+
+- Added `.github/workflows/keep-awake.yml`. GitHub Actions reads one row from the production `restaurants` table every Monday and Thursday at 06:17 UTC, so Supabase Free never sees a week of inactivity and pauses the project. It can also be run by hand from the Actions tab (Run workflow).
+- Repo secrets: SUPABASE_URL (prod root URL) and SUPABASE_PUBLISHABLE_KEY (prod publishable key). Never the secret key. The repo is public, so the workflow file is public; the values are not.
+- Pushed with `[skip ci]` in the last commit, so Netlify did not run a 15-credit deploy for non-site files.
+- First manual run: green.
+- Costs nothing: GitHub Actions is free for public repos, and no Netlify credits are used.
+
+Watch out:
+- GitHub disables scheduled workflows in a public repo after 60 days with no repo activity. The Actions tab shows a warning; click Enable workflow to restart it. Check once a month.
+- A failed run emails the repo owner. If you get that email, the database is refusing the ping or the project is paused. Look at the Supabase dashboard.
+- I have not confirmed that API reads count as activity for the pause timer. After a week, check the Supabase dashboard to make sure the project is still Active.
+
+Backup routine (weekly): `node --no-warnings --env-file=.env.backup scripts\backup.mjs`

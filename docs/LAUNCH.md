@@ -78,3 +78,6 @@ Check that /admin shows "not found" for a normal customer.
 3. Set NEXT_PUBLIC_SITE_URL in Netlify to your live address (used for link previews, robots and the sitemap).
 4. Have a qualified person read /terms, /privacy, /rider-agreement and /restaurant-agreement before real orders. Contact details live in lib/site.ts.
 5. The three founders should also write a short agreement between themselves (who owns what, how profit is split, who is responsible if money goes missing).
+
+- Once a month, open the repo's Actions tab and check "Keep Supabase awake" is still enabled and green. GitHub turns off scheduled runs after 60 days with no repo activity.
+- Weekly: run the backup script, and check the Supabase project still shows Active.
