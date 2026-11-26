@@ -119,20 +119,34 @@ globalThis.fetch = async () => ({
 });
 await assert.rejects(() => gemini("a", "b", 10), "empty text must reject");
 
-// --- Gemini retries: busy servers are retried, client errors are not ---
+// --- Gemini: busy servers are retried, stalled requests are hedged ---
 {
+  const okResponse = () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ candidates: [{ content: { parts: [{ text: GEMINI_REPLY }] } }] }),
+  });
+  const never = () => new Promise(() => {});
+
   let calls = 0;
   globalThis.fetch = async () => {
     calls += 1;
     if (calls === 1) return { ok: false, status: 503, json: async () => ({}) };
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({ candidates: [{ content: { parts: [{ text: GEMINI_REPLY }] } }] }),
-    };
+    return okResponse();
   };
   assert.equal(await gemini("a", "b", 10), GEMINI_REPLY, "one 503 is retried");
   assert.equal(calls, 2);
+
+  calls = 0;
+  const signals = [];
+  globalThis.fetch = (url, init) => {
+    calls += 1;
+    signals.push(init.signal);
+    return calls === 1 ? never() : Promise.resolve(okResponse());
+  };
+  assert.equal(await gemini("a", "b", 10), GEMINI_REPLY, "a stalled request is hedged");
+  assert.equal(calls, 2);
+  assert.equal(signals[0].aborted, true, "the stalled request is cancelled");
 
   calls = 0;
   globalThis.fetch = async () => {
@@ -140,7 +154,7 @@ await assert.rejects(() => gemini("a", "b", 10), "empty text must reject");
     return { ok: false, status: 503, json: async () => ({}) };
   };
   await assert.rejects(() => gemini("a", "b", 10), /503/, "gives up after repeated 503");
-  assert.equal(calls, 3, "three attempts in total");
+  assert.equal(calls, 4, "four attempts in total");
 
   calls = 0;
   globalThis.fetch = async () => {
@@ -149,6 +163,15 @@ await assert.rejects(() => gemini("a", "b", 10), "empty text must reject");
   };
   await assert.rejects(() => gemini("a", "b", 10), /400/);
   assert.equal(calls, 1, "client errors are not retried");
+
+  calls = 0;
+  globalThis.fetch = () => {
+    calls += 1;
+    return never();
+  };
+  const stuck = createGeminiCall("fake-key", "gemini-test", 1, 50);
+  await assert.rejects(() => stuck("a", "b", 10), /timed out/, "stops at the deadline");
+  assert.equal(calls, 4, "all four attempts were sent");
 }
 
 // --- Gemini wins when several providers are configured ---
